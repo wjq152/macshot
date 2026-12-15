@@ -7,6 +7,16 @@ extension SettingsWindowController {
 
     @objc func chooseLocalOCR(_ sender: NSButton) {
         let defaults = UserDefaults.standard
+        if EmbeddedOCRWorker.isBundled {
+            let enabled = sender.state == .on
+            defaults.set(enabled, forKey: LocalPaddleOCR.enabledDefaultsKey)
+            if enabled {
+                EmbeddedOCRWorker.shared.warmUp()
+            } else {
+                EmbeddedOCRWorker.shared.stop()
+            }
+            return
+        }
         if sender.state == .off {
             defaults.set(false, forKey: "useLocalPaddleOCR")
             do { try LocalOCRPairing.remove() }

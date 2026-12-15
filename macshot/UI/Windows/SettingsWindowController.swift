@@ -816,7 +816,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(12, after: stack.arrangedSubviews.last!)
 
         let localOCR = NSButton(checkboxWithTitle: recognitionLabel("Prefer local PaddleOCR"), target: self, action: #selector(chooseLocalOCR(_:)))
-        localOCR.state = UserDefaults.standard.bool(forKey: "useLocalPaddleOCR") ? .on : .off
+        localOCR.state = LocalPaddleOCR.isEnabled() ? .on : .off
         stack.addArrangedSubview(indented(localOCR))
         stack.setCustomSpacing(12, after: stack.arrangedSubviews.last!)
 

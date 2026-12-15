@@ -36,6 +36,14 @@ nonisolated enum LocalPaddleOCR {
     /// before touching the loopback service again. Vision still runs meanwhile.
     static let failureCooldown: TimeInterval = 5
 
+    /// Unbundled builds keep the original opt-in external service. A saved
+    /// choice always wins, including when the user explicitly disabled OCR.
+    static func isEnabled(defaults: UserDefaults = .standard,
+                          bundled: Bool = EmbeddedOCRWorker.isBundled) -> Bool {
+        guard defaults.object(forKey: enabledDefaultsKey) != nil else { return bundled }
+        return defaults.bool(forKey: enabledDefaultsKey)
+    }
+
     /// Pure routing decision, kept separate from UserDefaults so tests and the
     /// fallback path can pin it down without a server.
     ///
@@ -48,7 +56,7 @@ nonisolated enum LocalPaddleOCR {
 
     static func shouldUseLocal(allowLocalOCR: Bool, includeCharacterBoxes: Bool,
                                defaults: UserDefaults = .standard) -> Bool {
-        shouldUseLocal(enabled: defaults.bool(forKey: enabledDefaultsKey),
+        shouldUseLocal(enabled: isEnabled(defaults: defaults),
                        allowLocalOCR: allowLocalOCR,
                        includeCharacterBoxes: includeCharacterBoxes)
     }
@@ -307,7 +315,8 @@ actor LocalPaddleOCRCooldown {
 }
 
 nonisolated final class LocalPaddleOCRClient: Sendable {
-    static let shared = LocalPaddleOCRClient()
+    static let shared = LocalPaddleOCRClient(embedded: EmbeddedOCRWorker.isBundled ? .shared : nil)
+    private let embedded: EmbeddedOCRWorker?
 
     private let transport: LocalPaddleOCRTransport
     private let pngEncoder: @Sendable (CGImage) -> Data?
@@ -315,7 +324,8 @@ nonisolated final class LocalPaddleOCRClient: Sendable {
     private let semaphore = LocalPaddleOCRSemaphore()
     private let cooldown: LocalPaddleOCRCooldown
 
-    init(transport: LocalPaddleOCRTransport = LocalPaddleOCRURLSessionTransport(),
+    init(embedded: EmbeddedOCRWorker? = nil,
+         transport: LocalPaddleOCRTransport = LocalPaddleOCRURLSessionTransport(),
          cooldown: LocalPaddleOCRCooldown = .shared,
          pngEncoder: @escaping @Sendable (CGImage) -> Data? = { image in
              ImageEncoder.encodeWithCGImageDestination(cgImage: image, type: "public.png", lossyQuality: nil)
@@ -323,6 +333,7 @@ nonisolated final class LocalPaddleOCRClient: Sendable {
          tokenProvider: @escaping @Sendable () -> String? = {
              try? LocalOCRPairing.load()
          }) {
+        self.embedded = embedded
         self.transport = transport
         self.cooldown = cooldown
         self.pngEncoder = pngEncoder
@@ -331,22 +342,35 @@ nonisolated final class LocalPaddleOCRClient: Sendable {
 
     func recognize(cgImage: CGImage) async throws -> [OCRTextObservation] {
         guard Self.hasValidImageGeometry(cgImage) else { throw LocalPaddleOCRError.imageTooLarge }
-        guard let token = tokenProvider(),
-              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw LocalPaddleOCRError.missingToken
-        }
         guard await semaphore.acquire() else { throw LocalPaddleOCRError.busy }
         if await cooldown.isCoolingDown() {
             await semaphore.release()
             throw LocalPaddleOCRError.coolingDown
         }
         do {
-            _ = try await verifyHealth(token: token, nonce: LocalPaddleOCR.makeHealthNonce())
+            // A bundled build never connects to the legacy loopback endpoint.
+            var token: String?
+            if embedded == nil {
+                guard let key = tokenProvider(),
+                      !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw LocalPaddleOCRError.missingToken
+                }
+                _ = try await verifyHealth(token: key, nonce: LocalPaddleOCR.makeHealthNonce())
+                token = key
+            }
             guard let pngData = pngEncoder(cgImage) else { throw LocalPaddleOCRError.imageTooLarge }
             guard pngData.count <= LocalPaddleOCR.maxPNGBytes else { throw LocalPaddleOCRError.imageTooLarge }
-            let request = try LocalPaddleOCR.makeOCRRequest(pngData: pngData, token: token)
-            let (data, response) = try await transport.send(request)
-            try Self.validateResponse(response, expectedURLString: LocalPaddleOCR.ocrURLString)
+            let data: Data
+            if let embedded {
+                data = try await embedded.recognize(png: pngData)
+            } else if let token {
+                let request = try LocalPaddleOCR.makeOCRRequest(pngData: pngData, token: token)
+                let reply = try await transport.send(request)
+                try Self.validateResponse(reply.1, expectedURLString: LocalPaddleOCR.ocrURLString)
+                data = reply.0
+            } else {
+                throw LocalPaddleOCRError.missingToken
+            }
             let lines = try LocalPaddleOCR.decodeLines(data)
             guard !lines.isEmpty else { throw LocalPaddleOCRError.emptyResult }
             await cooldown.clear()

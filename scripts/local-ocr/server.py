@@ -116,17 +116,22 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(dict(lines=lines))
 
 
+def create_engine():
+    cv2.setNumThreads(1)
+    engine = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1,
+                      det_limit_type="max", det_limit_side_len=1600)
+    warm = np.full((80, 480, 3), 255, dtype=np.uint8)
+    cv2.putText(warm, "Order confirmed", (10, 55), cv2.FONT_HERSHEY_SIMPLEX,
+                1.2, (0, 0, 0), 2)
+    recognize(engine, warm)
+    return engine
+
+
 def main():
     os.umask(0o077)
-    cv2.setNumThreads(1)
     with HTTPServer(("127.0.0.1", 18761), Handler) as server:
         server.key = pairing_key(TOKEN_FILE)
-        server.engine = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1,
-                                 det_limit_type="max", det_limit_side_len=1600)
-        warm = np.full((80, 480, 3), 255, dtype=np.uint8)
-        cv2.putText(warm, "Order confirmed", (10, 55), cv2.FONT_HERSHEY_SIMPLEX,
-                    1.2, (0, 0, 0), 2)
-        recognize(server.engine, warm)
+        server.engine = create_engine()
         print(f"MacShot OCR ready. Pair with {TOKEN_FILE}", flush=True)
         server.serve_forever()
 

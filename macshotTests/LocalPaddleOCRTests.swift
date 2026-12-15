@@ -125,6 +125,16 @@ nonisolated final class LocalPaddleOCRTests: XCTestCase {
         XCTAssertTrue(LocalPaddleOCR.shouldUseLocal(enabled: true, allowLocalOCR: true, includeCharacterBoxes: false))
     }
 
+    @MainActor func testBundledDefaultsAndExplicitOptOut() {
+        withDefaults(["useLocalPaddleOCR": nil]) {
+            XCTAssertTrue(LocalPaddleOCR.isEnabled(bundled: true))
+            XCTAssertFalse(LocalPaddleOCR.isEnabled(bundled: false))
+        }
+        withDefaults(["useLocalPaddleOCR": false]) {
+            XCTAssertFalse(LocalPaddleOCR.isEnabled(bundled: true))
+        }
+    }
+
     @MainActor func testRoutingReadsUserDefaultsSwitch() {
         withDefaults(["useLocalPaddleOCR": true]) {
             XCTAssertTrue(LocalPaddleOCR.shouldUseLocal(allowLocalOCR: true, includeCharacterBoxes: false))

@@ -336,6 +336,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         registerHotkey()
         // Load the capture sound ahead of the first capture, off the main thread.
         CaptureSound.shared.warmUp()
+        if EmbeddedOCRWorker.isBundled && LocalPaddleOCR.isEnabled() {
+            EmbeddedOCRWorker.shared.warmUp()
+        }
 
         // Listen for duplicate-launch notification to restore icon
         DistributedNotificationCenter.default().addObserver(
@@ -644,6 +647,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
+        if EmbeddedOCRWorker.isBundled { EmbeddedOCRWorker.shared.stop(waitForExit: true) }
         os_log(.fault, log: timingLog, "macshot terminating — thermalState=%d", ProcessInfo.processInfo.thermalState.rawValue)
         // Normal quit drains the recording writer and coordinated exports.
         // A force quit leaves the durable take in place.

@@ -1,19 +1,22 @@
 # MacShot Personal 的本地识别与翻译
 
-## 构建个人版
+## 内置模型的个人版
 
-在仓库根目录使用 Xcode 命令行工具构建独立的调试版。它使用独立的偏好设置和屏幕录制权限，保留上游原有的发行配置。
+在 Apple Silicon Mac 上安装完整 Xcode 和 Python 3.12 后，从仓库根目录运行以下命令。首次构建需要联网下载依赖，构建时可以用环境变量 `PYTHON` 指定解释器路径。
 
 ```sh
-xcodebuild -project macshot.xcodeproj -scheme macshot -configuration Debug \
-  -destination 'platform=macOS' -derivedDataPath build/Personal \
-  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  MACSHOT_BUNDLE_ID=com.wjq152.macshot MACSHOT_PRODUCT_NAME=MacShotPersonal build
+scripts/local-ocr/build-personal.sh
 ```
 
-应用位于 `build/Personal/Build/Products/Debug/MacShotPersonal.app`。这是本机开发构建，更新时请重新编译。上游发布包不包含个人版功能。
+脚本打包 RapidOCR、ONNX Runtime、PP-OCRv4 模型和 Python 运行环境，使用本机临时签名，检查签名，再用合成中英文样张进行沙盒识别测试。通过后生成 `build/Personal/MacShotPersonal.app`，旧版本暂存于脚本输出的系统临时目录，系统可能清理该目录。这个调试版仅供本机使用，需独立授予屏幕录制权限。上游发行包不含本分支的改动。
 
-## 启用中文 OCR
+直接打开应用即可使用，无需另装运行环境、启动服务或配对。新配置默认启用，原有手动开关和快捷键优先。默认用 ⌥E 截图、⌥A 框选识别、⌥R 录屏。在设置 → 截图中取消「优先使用本地 PaddleOCR」可以关闭模型并释放进程。
+
+启用后，应用启动时在后台预热，退出时停止。截图通过进程管道传输，模型不监听端口，不保存图片或识别结果。普通 OCR 与截图翻译优先使用内置模型，忙碌、超时或没有结果时回退到系统 Vision。隐私脱敏与精确字符定位仍使用 Vision。小字识别可能丢失空格。翻译服务另行联网。
+
+## 开发用外部服务
+
+直接用 Xcode 编译而未打包模型时，默认使用 Vision。仅这种构建需要以下步骤才能额外启用 PaddleOCR。
 
 1. 在仓库根目录运行 `scripts/local-ocr/start.sh`。已在 Apple Silicon 和 Python 3.12 验证。也可以设置环境变量 `PYTHON` 指向 Python 3.12。脚本首次启动时会联网创建独立虚拟环境并安装依赖，之后复用本地模型。
 2. 等待终端显示 “MacShot OCR ready”。在个人版的设置 → 截图里，勾选「优先使用本地 PaddleOCR」，选择 `~/Library/Application Support/MacShotPersonal/local-ocr/pairing.key`。不要分享此文件。
