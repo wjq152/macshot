@@ -12,6 +12,7 @@ class OCRResultController: NSObject {
 
     private var originalText: String
     private var qrCodes: [QRCodePayload]
+    private var translationRequest: TranslationRequest?
     private var isShowingTranslation = false
 
     /// Invoked once when the window closes (either close button or title-bar
@@ -330,6 +331,8 @@ class OCRResultController: NSObject {
     }
 
     private func tearDown() {
+        translationRequest?.cancel()
+        translationRequest = nil
         textView?.discardUndoHistory()
         textView = nil
         window?.delegate = nil
@@ -377,7 +380,7 @@ class OCRResultController: NSObject {
         guard let code = sender.selectedItem?.representedObject as? String else { return }
         TranslationService.targetLanguage = code
         // If currently showing translation, re-translate with new language
-        if isShowingTranslation {
+        if isShowingTranslation || translationRequest != nil {
             performTranslation(targetLang: code)
         }
     }
@@ -433,8 +436,12 @@ class OCRResultController: NSObject {
         let lines = sourceText.components(separatedBy: "\n")
         let nonEmpty = lines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-        TranslationService.translateBatch(texts: nonEmpty, targetLang: targetLang) { [weak self] result in
-            guard let self = self else { return }
+        translationRequest?.cancel()
+        let request = TranslationRequest()
+        translationRequest = request
+        request.start(texts: nonEmpty, targetLang: targetLang) { [weak self] result in
+            guard let self else { return }
+            self.translationRequest = nil
             self.spinnerView?.stopAnimation(nil)
             self.spinnerView?.isHidden = true
             self.translateButton?.isEnabled = true

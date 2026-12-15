@@ -48,6 +48,9 @@ enum SettingsPortability {
     /// Keys that must never transfer: machine-/path-specific state, hardware IDs, transient
     /// geometry, and internal migration bookkeeping. (Secrets are handled by `looksSecret`.)
     static let excludedKeys: Set<String> = [
+        // Local pairing and user-controlled destinations stay on this device.
+        "useLocalPaddleOCR", "translationProvider", "customTranslationEndpoint", "customTranslationModel",
+        "customTranslationSystemPrompt", "customTranslationTimeoutSeconds",
         // Save directories: paths + security-scoped bookmarks are machine-specific.
         "saveDirectory", "saveDirectoryBookmark",
         "recordingSaveDirectory", "recordingSaveDirectoryBookmark",

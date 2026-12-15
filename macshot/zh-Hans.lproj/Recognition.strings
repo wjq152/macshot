@@ -1,0 +1,14 @@
+"Start scripts/local-ocr/start.sh, then choose pairing.key. Vision is used if the local service is unavailable." = "请先运行 scripts/local-ocr/start.sh，然后选择 pairing.key。本地服务不可用时会自动使用系统识别。";
+"Choose the pairing.key created by the local OCR service." = "请选择本地识别服务生成的 pairing.key 文件。";
+"OpenAI-compatible translation" = "兼容 OpenAI 的翻译服务";
+"Only recognized text is sent to the selected service. Use HTTPS or a local server. Keys are stored in Keychain." = "仅向所选服务发送待译文本。请使用 HTTPS 或本机地址，密钥保存在钥匙串中。";
+"Chat completions URL" = "对话接口完整地址";
+"Model ID" = "模型名称";
+"Translation instructions" = "翻译提示词";
+"Leave blank for the default instructions" = "留空使用默认提示词";
+"Blank keeps the key for this endpoint" = "留空沿用当前地址已保存的密钥";
+"Delete saved API key" = "删除已保存的 API 密钥";
+"Save and use" = "保存并启用";
+"Custom API" = "自定义 API";
+"Configure API…" = "配置 API…";
+"Prefer local PaddleOCR" = "优先使用本地 PaddleOCR";

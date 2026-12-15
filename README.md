@@ -1,5 +1,7 @@
 > **Personal fork** · The shortcuts below apply to builds from this branch with fresh settings. Existing bindings are preserved. Release downloads still point to upstream builds.
 
+[个人版构建、本地中文识别与自定义翻译](scripts/local-ocr/README.md)
+
 # macshot
 
 > [!IMPORTANT]

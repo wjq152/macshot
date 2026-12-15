@@ -57,6 +57,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var savePathField: NSTextField!
     private var saveActionPopup: NSPopUpButton!
     private var copyPathAfterSaveCheckbox: NSButton!
+    weak var enginePicker: NSPopUpButton?
     private var ocrActionPopup: NSPopUpButton!
     private var pinPlacementPopup: NSPopUpButton!
     private var copySoundCheckbox: NSButton!
@@ -814,6 +815,11 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(labeledRow(L("OCR & QR Capture:"), controls: [ocrActionPopup]))
         stack.setCustomSpacing(12, after: stack.arrangedSubviews.last!)
 
+        let localOCR = NSButton(checkboxWithTitle: recognitionLabel("Prefer local PaddleOCR"), target: self, action: #selector(chooseLocalOCR(_:)))
+        localOCR.state = UserDefaults.standard.bool(forKey: "useLocalPaddleOCR") ? .on : .off
+        stack.addArrangedSubview(indented(localOCR))
+        stack.setCustomSpacing(12, after: stack.arrangedSubviews.last!)
+
         // Checkboxes
         openEditorAfterSelectionCheckbox = NSButton(checkboxWithTitle: L("Open in Editor right after selection"), target: self, action: #selector(openEditorAfterSelectionChanged(_:)))
         copySoundCheckbox = NSButton(checkboxWithTitle: L("Play sound on capture"), target: self, action: #selector(copySoundChanged(_:)))
@@ -1118,27 +1124,21 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
 
         // ── Translation ──────────────────────────────────────
+        stack.addArrangedSubview(sectionHeader(L("Translation")))
+        stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
+        let picker = NSPopUpButton()
         if TranslationService.appleTranslationAvailable {
-            stack.addArrangedSubview(sectionHeader(L("Translation")))
-            stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
-
-            let translationProviderPopup = NSPopUpButton()
-            translationProviderPopup.addItems(withTitles: [
-                L("Apple (on-device)"),
-                L("Google Translate"),
-            ])
-            translationProviderPopup.selectItem(at: TranslationService.provider == .apple ? 0 : 1)
-            translationProviderPopup.target = self
-            translationProviderPopup.action = #selector(translationProviderChanged(_:))
-            stack.addArrangedSubview(labeledRow(L("Engine:"), controls: [translationProviderPopup]))
-            stack.setCustomSpacing(4, after: stack.arrangedSubviews.last!)
-
-            let providerNote = NSTextField(wrappingLabelWithString: L("Apple translation is faster and works offline. Google Translate supports more languages."))
-            providerNote.font = NSFont.systemFont(ofSize: 10)
-            providerNote.textColor = .secondaryLabelColor
-            stack.addArrangedSubview(indented(providerNote))
-            stack.setCustomSpacing(4, after: stack.arrangedSubviews.last!)
-
+            picker.addItem(withTitle: L("Apple (on-device)"))
+        }
+        picker.addItems(withTitles: [L("Google Translate"), recognitionLabel("Custom API")])
+        picker.selectItem(withTitle: translationEngineTitle)
+        picker.target = self
+        picker.action = #selector(translationProviderChanged(_:))
+        enginePicker = picker
+        let configure = NSButton(title: recognitionLabel("Configure API…"), target: self, action: #selector(editTranslationEndpoint))
+        stack.addArrangedSubview(labeledRow(L("Engine:"), controls: [picker, configure]))
+        stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+        if TranslationService.appleTranslationAvailable {
             let downloadLink = NSButton(title: L("Download language packs in System Settings…"), target: self, action: #selector(openTranslationSettings))
             downloadLink.bezelStyle = .inline
             downloadLink.isBordered = false
@@ -3707,7 +3707,11 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     }
 
     @objc private func translationProviderChanged(_ sender: NSPopUpButton) {
-        TranslationService.provider = sender.indexOfSelectedItem == 0 ? .apple : .google
+        if sender.indexOfSelectedItem == sender.numberOfItems - 1 {
+            editTranslationEndpoint()
+        } else {
+            TranslationService.provider = sender.indexOfSelectedItem == 0 && TranslationService.appleTranslationAvailable ? .apple : .google
+        }
     }
 
     @objc private func openTranslationSettings() {

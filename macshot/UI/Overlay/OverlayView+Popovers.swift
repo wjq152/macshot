@@ -594,16 +594,21 @@ extension OverlayView {
         isTranslating = true
         needsDisplay = true
 
+        translationRequest?.cancel()
+        let request = TranslationRequest()
+        translationRequest = request
         TranslateOverlay.translate(
+            request: request,
             screenshot: screenshot, selectionRect: selectionRect, captureDrawRect: captureDrawRect,
             targetLang: targetLang,
             onError: { [weak self] msg in
+                guard !request.cancelled else { return }
                 self?.isTranslating = false
                 self?.showOverlayError(msg)
                 self?.needsDisplay = true
             },
             completion: { [weak self] anns in
-                guard let self = self else { return }
+                guard let self, !request.cancelled else { return }
                 self.isTranslating = false
                 self.annotations.removeAll { $0.tool == .translateOverlay }
                 self.annotations.append(contentsOf: anns)

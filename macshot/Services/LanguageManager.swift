@@ -93,8 +93,8 @@ final class LanguageManager {
         return lang
     }
 
-    func localizedString(_ key: String) -> String {
-        bundle.localizedString(forKey: key, value: nil, table: nil)
+    func localizedString(_ key: String, table: String? = nil) -> String {
+        bundle.localizedString(forKey: key, value: nil, table: table)
     }
 
     private func reload() {

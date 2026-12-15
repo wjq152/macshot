@@ -1,0 +1,14 @@
+"Start scripts/local-ocr/start.sh, then choose pairing.key. Vision is used if the local service is unavailable." = "Start scripts/local-ocr/start.sh, then choose pairing.key. Vision is used if the local service is unavailable.";
+"Choose the pairing.key created by the local OCR service." = "Choose the pairing.key created by the local OCR service.";
+"OpenAI-compatible translation" = "OpenAI-compatible translation";
+"Only recognized text is sent to the selected service. Use HTTPS or a local server. Keys are stored in Keychain." = "Only recognized text is sent to the selected service. Use HTTPS or a local server. Keys are stored in Keychain.";
+"Chat completions URL" = "Chat completions URL";
+"Model ID" = "Model ID";
+"Translation instructions" = "Translation instructions";
+"Leave blank for the default instructions" = "Leave blank for the default instructions";
+"Blank keeps the key for this endpoint" = "Blank keeps the key for this endpoint";
+"Delete saved API key" = "Delete saved API key";
+"Save and use" = "Save and use";
+"Custom API" = "Custom API";
+"Configure API…" = "Configure API…";
+"Prefer local PaddleOCR" = "Prefer local PaddleOCR";

@@ -734,7 +734,15 @@ class OverlayView: NSView {
     private var cachedAnnotationLayerExcludingSelected: NSImage? = nil
     private var cachedOpaqueRect: NSRect?  // cached opaque content bounds of screenshotImage
 
-    var isTranslating: Bool = false
+    var translationRequest: TranslationRequest?
+    var isTranslating: Bool = false {
+        didSet {
+            if !isTranslating {
+                translationRequest?.cancel()
+                translationRequest = nil
+            }
+        }
+    }
     var translateEnabled: Bool = false
 
     /// Set while OCR runs on the selection. Shows a spinner over the selection

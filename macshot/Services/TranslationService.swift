@@ -7,6 +7,33 @@ import SwiftUI
 enum TranslationProvider: String {
     case apple = "apple"
     case google = "google"
+    case custom = "custom"
+}
+
+/// Each view owns its current request. Cancellation also suppresses callbacks
+/// from providers that cannot cancel an in-flight operation.
+@MainActor
+final class TranslationRequest {
+    private(set) var cancelled = false
+    private var task: Task<Void, Never>?
+
+    func cancel() {
+        cancelled = true
+        task?.cancel()
+        task = nil
+    }
+
+    func start(texts: [String], targetLang: String,
+               completion: @escaping (Result<[String], Error>) -> Void) {
+        guard !cancelled else { return }
+        task = TranslationService.translateBatch(texts: texts, targetLang: targetLang) { [weak self] result in
+            guard let self, !self.cancelled else { return }
+            self.task = nil
+            completion(result)
+        }
+    }
+
+    deinit { task?.cancel() }
 }
 
 enum TranslationService {
@@ -141,20 +168,53 @@ enum TranslationService {
 
     /// Translates multiple strings using the selected provider.
     /// Calls completion on the main queue.
+    @discardableResult
     static func translateBatch(
         texts: [String],
         targetLang: String,
         completion: @escaping (Result<[String], Error>) -> Void
-    ) {
+    ) -> Task<Void, Never>? {
         guard !texts.isEmpty else {
             completion(.success([]))
-            return
+            return nil
         }
 
-        if #available(macOS 15.0, *), provider == .apple {
-            translateBatchApple(texts: texts, targetLang: targetLang, completion: completion)
-        } else {
+        switch provider {
+        case .custom:
+            // Custom provider: failures are reported as-is and never fall
+            // back to Google/Apple, so text the user pointed at their own
+            // endpoint is never silently sent to a third party instead.
+            return translateBatchCustom(texts: texts, targetLang: targetLang, completion: completion)
+        case .apple:
+            // Availability is checked inside this branch rather than in the
+            // case condition: a `where` clause does not prove the macOS 15
+            // availability of translateBatchApple to the compiler.
+            if #available(macOS 15.0, *) {
+                translateBatchApple(texts: texts, targetLang: targetLang, completion: completion)
+            } else {
+                translateBatchGoogle(texts: texts, targetLang: targetLang, completion: completion)
+            }
+        default:
             translateBatchGoogle(texts: texts, targetLang: targetLang, completion: completion)
+        }
+        return nil
+    }
+
+    // MARK: - Custom (OpenAI-compatible) endpoint
+
+    private static func translateBatchCustom(
+        texts: [String],
+        targetLang: String,
+        completion: @escaping (Result<[String], Error>) -> Void
+    ) -> Task<Void, Never> {
+        Task.detached(priority: .userInitiated) {
+            do {
+                let client = try CustomTranslationClient()
+                let results = try await client.translateBatch(texts: texts, targetLanguage: targetLang)
+                await MainActor.run { completion(.success(results)) }
+            } catch {
+                await MainActor.run { completion(.failure(error)) }
+            }
         }
     }
 
