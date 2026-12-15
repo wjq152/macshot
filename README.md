@@ -1,3 +1,5 @@
+> **Personal fork** · The shortcuts below apply to builds from this branch with fresh settings. Existing bindings are preserved. Release downloads still point to upstream builds.
+
 # macshot
 
 > [!IMPORTANT]
@@ -59,7 +61,7 @@ brew install --cask macshot
 ## Quick Start
 
 1. Launch macshot — it appears in your menu bar
-2. Press `Cmd+Shift+X` to capture
+2. Press `Option+E` to capture
 3. Drag to select, annotate with the toolbar, press `Cmd+C` to copy
 4. Press `Esc` to cancel
 
@@ -77,7 +79,7 @@ brew install --cask macshot
 - **Capture delay** — 3/5/10/30 second countdown before capture, set via menu bar. Escape to cancel.
 - **Multi-monitor** — captures all screens simultaneously; drag a selection across screens for a stitched image
 - **Quick save** — `Cmd+Shift+S` to select and save/copy instantly without annotation. Enter key also saves/copies based on preference.
-- **Quick OCR** — `Cmd+Shift+T` to select and extract text instantly
+- **Quick OCR** — `Option+A` to select and extract text instantly
 - **Move mode (optional)** — turn on **Settings → General → Start captures in move mode** and dragging inside a new selection repositions it until you pick an annotation tool; Space and the Move Selection button move the area at any time
 
 ### Annotation Tools
@@ -153,11 +155,11 @@ brew install --cask macshot
 
 | Shortcut | Action |
 |---|---|
-| `Cmd+Shift+X` | Capture Area |
+| `Option+E` | Capture Area |
 | `Cmd+Shift+F` | Capture Full Screen |
 | `Cmd+Shift+S` | Quick Capture (instant save) |
-| `Cmd+Shift+T` | Capture OCR (instant text extraction) |
-| `Cmd+Shift+R` | Record Area |
+| `Option+A` | Capture OCR (instant text extraction) |
+| `Option+R` | Record Area |
 | `Cmd+Shift+H` | Show History Panel |
 
 **General** (during capture)

@@ -300,6 +300,16 @@ final class ToolShortcutTests: XCTestCase {
 /// are translated. These cover the parts that don't touch Carbon registration.
 final class HotkeyManagerTests: XCTestCase {
 
+    func testPersonalCaptureDefaults() {
+        let keys: [(HotkeyManager.HotkeySlot, Int)] = [
+            (.captureArea, kVK_ANSI_E), (.captureOCR, kVK_ANSI_A), (.recordArea, kVK_ANSI_R)
+        ]
+        for (slot, key) in keys {
+            XCTAssertEqual(slot.defaultKeyCode, UInt32(key))
+            XCTAssertEqual(slot.defaultModifiers, UInt32(optionKey))
+        }
+    }
+
     func testEverySlotHasDistinctDefaultsKeys() {
         var seen = Set<String>()
         for slot in HotkeyManager.HotkeySlot.allCases {
@@ -369,7 +379,7 @@ final class HotkeyManagerTests: XCTestCase {
     }
 
     func testAssigningAnotherSlotsDefaultChordClearsThatSlot() {
-        // Capture Area is unset, so it is bound through its default (Cmd+Shift+X).
+        // Capture Area is unset, so it is bound through its default (Option+E).
         let area = HotkeyManager.HotkeySlot.captureArea
         let screen = HotkeyManager.HotkeySlot.captureFullScreen
         withCleanHotkeys([area, screen]) {
