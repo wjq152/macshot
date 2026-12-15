@@ -1,6 +1,12 @@
-> **Personal fork** · The shortcuts below apply to builds from this branch with fresh settings. Existing bindings are preserved. Release downloads still point to upstream builds.
+# NicShot
 
-[个人版构建、本地中文识别与自定义翻译](scripts/local-ocr/README.md)
+[下载 Apple Silicon 版](https://github.com/wjq152/macshot/releases/latest/download/NicShot.dmg) · [版本记录](https://github.com/wjq152/macshot/releases) · [构建、更新和翻译说明](scripts/local-ocr/README.md)
+
+在 macOS 14.5 及以上版本使用 ⌥E 截图、⌥A 框选识别、⌥R 录屏。内置 PP-OCRv4，识别失败时可回退到 Vision。翻译支持 Google 和自定义兼容接口，译文服务需要联网。此版本使用本机临时签名，未经 Apple 公证。
+
+NicShot 基于 [sw33tLie/macshot](https://github.com/sw33tLie/macshot) 开发，保留 GPL-3.0 许可。以下是上游项目说明，下载链接指向原版。
+
+---
 
 # macshot
 

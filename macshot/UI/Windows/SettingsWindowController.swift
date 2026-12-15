@@ -238,11 +238,11 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         madeBy.textColor = .secondaryLabelColor
         madeBy.translatesAutoresizingMaskIntoConstraints = false
 
-        let linkBtn = NSButton(title: "github.com/sw33tLie/macshot", target: self, action: #selector(openGitHub))
+        let linkBtn = NSButton(title: BuildVariant.repositoryDisplayName, target: self, action: #selector(openGitHub))
         linkBtn.bezelStyle = .inline
         linkBtn.isBordered = false
         linkBtn.font = NSFont.systemFont(ofSize: 11)
-        linkBtn.attributedTitle = NSAttributedString(string: "github.com/sw33tLie/macshot", attributes: [
+        linkBtn.attributedTitle = NSAttributedString(string: BuildVariant.repositoryDisplayName, attributes: [
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: NSColor.linkColor,
             .underlineStyle: NSUnderlineStyle.single.rawValue,
@@ -2300,8 +2300,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         name.textColor = .labelColor
         stack.addArrangedSubview(name)
 
-        // Version
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        // Version — read dynamically from the bundle so later releases show
+        // their real version without a code change here.
+        let version = BuildVariant.shortVersionString
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         let versionLabel = NSTextField(labelWithString: String(format: L("Version %@ (%@)"), version, build))
         versionLabel.font = NSFont.systemFont(ofSize: 12)
@@ -2331,6 +2332,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         license.font = NSFont.systemFont(ofSize: 11)
         license.textColor = .tertiaryLabelColor
         stack.addArrangedSubview(license)
+        if BuildVariant.isNicShotPersonalBuild {
+            let upstream = NSTextField(wrappingLabelWithString: "github.com/sw33tLie/macshot")
+            upstream.font = NSFont.systemFont(ofSize: 11)
+            upstream.textColor = .tertiaryLabelColor
+            upstream.alignment = .center
+            stack.addArrangedSubview(upstream)
+        }
         stack.setCustomSpacing(20, after: license)
 
         // Screen Info (debug) — gathers display & capture metadata, copies to clipboard
@@ -3056,7 +3064,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         LanguageManager.shared.currentLanguage = languages[idx].code
     }
     @objc private func openGitHub() {
-        if let url = URL(string: "https://github.com/sw33tLie/macshot") { NSWorkspace.shared.open(url) }
+        NSWorkspace.shared.open(BuildVariant.repositoryURL)
     }
     @objc private func imageFormatChanged(_ sender: NSPopUpButton) {
         guard let raw = sender.selectedItem?.representedObject as? String,

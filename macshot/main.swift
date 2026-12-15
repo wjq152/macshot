@@ -1,6 +1,6 @@
 import Cocoa
 
-#if DEBUG
+#if DEBUG || NICSHOT
 // Exercise the actual signed sandbox and bundled helper without opening the UI.
 if CommandLine.arguments.contains("--probe-embedded-ocr") {
     Task { @MainActor in

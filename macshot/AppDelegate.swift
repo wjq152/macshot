@@ -683,15 +683,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     // MARK: - Main Menu (required when no storyboard)
 
+    @objc private func showAboutPanel(_ sender: Any?) {
+        guard BuildVariant.isNicShotPersonalBuild else {
+            NSApp.orderFrontStandardAboutPanel(sender)
+            return
+        }
+        let credits = """
+        NicShot is a personal build based on macshot.
+
+        Built on macshot by sw33tLie, licensed under the GNU General Public License v3.
+        Upstream: github.com/sw33tLie/macshot
+        Personal fork: github.com/wjq152/macshot
+        """
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "NicShot",
+            .applicationVersion: BuildVariant.shortVersionString,
+            .credits: NSAttributedString(string: credits),
+        ])
+    }
+
     private func setupMainMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         mainMenu.addItem(appMenuItem)
 
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About macshot", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About \(BuildVariant.displayName)", action: #selector(showAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Quit macshot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit \(BuildVariant.displayName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
 
         let fileMenuItem = NSMenuItem()
@@ -821,7 +840,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let symbolName = UserDefaults.standard.string(forKey: Self.statusBarIconSymbolNameKey) ?? ""
 
         if mode == "symbol", !symbolName.isEmpty,
-           let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: "macshot") {
+           let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: BuildVariant.displayName) {
             symbol.isTemplate = true
             symbol.size = NSSize(width: 22, height: 22)
             button.image = symbol
@@ -833,7 +852,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             button.title = ""
         } else {
             button.image = nil
-            button.title = "macshot"
+            button.title = BuildVariant.displayName
         }
     }
 
@@ -1005,7 +1024,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
-        let quitItem = NSMenuItem(title: L("Quit macshot"), action: #selector(quitApp), keyEquivalent: "q")
+        var quitTitle = L("Quit macshot")
+        if BuildVariant.isNicShotPersonalBuild {
+            quitTitle = quitTitle.replacingOccurrences(of: "macshot", with: BuildVariant.displayName, options: .caseInsensitive)
+        }
+        let quitItem = NSMenuItem(title: quitTitle, action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
